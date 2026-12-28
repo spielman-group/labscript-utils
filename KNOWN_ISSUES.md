@@ -1,6 +1,5 @@
 # Known issues
 
-- `connections.py`, `ConnectionTable.remove_device`: deleting a device from the lookup table leaves its parent's child_list unchanged, so compatibility comparisons can still include a failed device (source review).
 - `properties.py`, `serialise`: validation consumes generator values before the encoding traversal, serializing their contents as empty lists (source review).
 - `labscript_profile/create.py`, connection-table compilation: the compile callback ignores failure and creation reports output written even after unsuccessful compilation (source review; not executed).
 

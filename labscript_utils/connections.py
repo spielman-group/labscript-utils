@@ -209,7 +209,9 @@ class ConnectionTable:
             del self.toplevel_children[device_name]
         if device_name == self.master_pseudoclock:
             self.master_pseudoclock = None
-        del self.table[device_name]
+        connection = self.table.pop(device_name)
+        if connection.parent is not None:
+            connection.parent.child_list.pop(device_name, None)
 
 
 class Connection:

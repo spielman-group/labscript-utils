@@ -59,3 +59,31 @@ def test_find_child_accepts_fields_from_the_raw_table(tmp_path):
         assert parent.find_child(row['parent'], row['parent port']) is table.find_by_name('out')
         assert parent.find_child('box', 'port0') is table.find_by_name('out')
         assert parent.find_child(b'box', None) is None
+
+
+def test_table_rejects_settings_requiring_a_removed_child(tmp_path):
+    columns = (
+        'class', 'parent', 'parent port', 'unit conversion class',
+        'unit conversion params', 'BLACS_connection', 'properties',
+    )
+    dtype = [('name', 'S256')] + [(column, h5py.string_dtype()) for column in columns]
+    empty = properties.serialise({})
+    rows = [
+        (b'board', 'Board', 'None', 'None', 'None', empty, 'usb', empty),
+        (b'failed', 'Child', 'board', 'port0', 'None', empty, '', empty),
+        (b'working', 'Child', 'board', 'port1', 'None', empty, '', empty),
+    ]
+    with h5py.File(tmp_path / 'shot.h5', 'w') as shot:
+        shot['connection table'] = np.array(rows, dtype=dtype)
+        saved = ConnectionTable(shot)
+        active = ConnectionTable(shot)
+
+    active.remove_device('failed')
+
+    assert active.compare_to(saved) == (
+        False, {'children': {'board': {'children_missing': {'failed': True}}}}
+    )
+    assert active.find_by_name('failed') is None
+    assert active.find_child('board', 'port0') is None
+    assert active.find_child('board', 'port1').name == 'working'
+    np.testing.assert_array_equal(active.raw_table, saved.raw_table)
