@@ -14,6 +14,7 @@
 """Device properties read from a shot file, old ones included."""
 import warnings
 
+from labscript_utils.connections import ConnectionTable
 import h5py
 import numpy as np
 
@@ -44,3 +45,17 @@ def test_an_old_file_reads_and_warns_once(tmp_path):
         # The same file, named another way, in another legacy form:
         warn_legacy_file(tmp_path / '.' / 'old_shot.h5', 'is old in another way')
         assert len(caught) == 1
+
+
+def test_find_child_accepts_fields_from_the_raw_table(tmp_path):
+    dtype = [(key, 'S16') for key in ('name', 'class', 'parent', 'parent port')]
+    rows = [(b'box', b'Device', b'None', b'None'), (b'out', b'DO', b'box', b'port0')]
+    with h5py.File(tmp_path / 'shot.h5', 'w') as shot:
+        shot['connection table'] = np.array(rows, dtype=dtype)
+        table = ConnectionTable(shot)
+
+    row = table.raw_table[1]
+    for parent in (table, table.find_by_name('box')):
+        assert parent.find_child(row['parent'], row['parent port']) is table.find_by_name('out')
+        assert parent.find_child('box', 'port0') is table.find_by_name('out')
+        assert parent.find_child(b'box', None) is None

@@ -177,6 +177,10 @@ class ConnectionTable:
 
     def find_child(self, parent_name, parent_port):
         """Find the device connected to a given port of a given device, or None."""
+        if isinstance(parent_name, bytes):
+            parent_name = parent_name.decode()
+        if isinstance(parent_port, bytes):
+            parent_port = parent_port.decode()
         for name, connection in self.table.items():
             if (connection.parent_name == parent_name
                     and connection.parent_port == parent_port):
@@ -374,6 +378,10 @@ class Connection:
 
     def find_child(self, parent_name, parent_port):
         """Find a descendant connected to a given port of a given device, or None."""
+        if isinstance(parent_name, bytes):
+            parent_name = parent_name.decode()
+        if isinstance(parent_port, bytes):
+            parent_port = parent_port.decode()
         for name, connection in self.child_list.items():
             if connection.parent_name == parent_name and connection.parent_port == parent_port:
                 return connection
